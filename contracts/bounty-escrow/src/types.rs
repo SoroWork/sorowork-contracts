@@ -1,34 +1,32 @@
-use soroban_sdk::{contracttype, Address, Bytes, Symbol};
+use soroban_sdk::{contracttype, Address, Symbol};
 
-/// Categories of community work tasks.
+/// Status of a bounty.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
-pub enum TaskCategory {
-    Cleaning,
-    RoadRepair,
-    Landscaping,
-    Painting,
-    Plumbing,
-    Electrical,
-    Construction,
-    Maintenance,
-    Volunteering,
-    Other,
+pub enum BountyStatus {
+    Open,
+    Assigned,
+    Completed,
+    Cancelled,
 }
 
-/// Location information for a community work task.
+/// A bounty with its details.
 #[contracttype]
 #[derive(Clone)]
-pub struct TaskLocation {
-    pub area_code: Symbol,
-    pub description: Bytes,
+pub struct Bounty {
+    pub id: u32,
+    pub creator: Address,
+    pub reward_amount: i128,
+    pub description: Symbol,
+    pub status: BountyStatus,
+    pub assigned_to: Option<Address>,
+    pub created_at: u64,
 }
 
-/// Summary statistics for the escrow contract.
+/// Update parameters for a bounty.
 #[contracttype]
 #[derive(Clone)]
-pub struct EscrowStats {
-    pub total_tasks: u64,
-    pub total_locked: i128,
-    pub total_paid: i128,
+pub struct BountyUpdate {
+    pub description: Option<Symbol>,
+    pub reward_amount: Option<i128>,
 }
