@@ -22,3 +22,8 @@ pub fn sample_evidence(env: &Env) -> Bytes {
 pub fn sample_evidence_photo(env: &Env) -> Bytes {
     Bytes::from_slice(env, b"QmBeforeAfterPhotoHash456")
 }
+
+pub fn create_invalid_token_address(env: &Env) -> Address {
+    // Generate a random address that won't correspond to a token contract
+    Address::generate(&env)
+}
