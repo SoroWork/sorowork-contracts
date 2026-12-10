@@ -501,3 +501,58 @@ mod test_refund_assigned {
         assert_eq!(token_client.balance(&creator), 1000);
     }
 }
+
+#[cfg(test)]
+mod test_invalid_token {
+    use super::*;
+    use soroban_sdk::testutils::Address as _;
+    use soroban_sdk::{Address, Env};
+
+    /// Issue #92: create_bounty must fail when the token address is a
+    /// non-existent address — no token interface can be invoked there, and no
+    /// bounty may be left behind.
+    #[test]
+    fn test_create_bounty_with_non_existent_token_address() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let contract_id = env.register(BountyEscrow, ());
+        let client = BountyEscrowClient::new(&env, &contract_id);
+
+        let creator = Address::generate(&env);
+        // A generated address is not a deployed contract — the token
+        // interface cannot exist on it.
+        let invalid_token = Address::generate(&env);
+
+        let result = client.try_create_bounty(&creator, &invalid_token, &500);
+        assert!(
+            result.is_err(),
+            "create_bounty with a non-existent token address must fail"
+        );
+
+        // The failed transfer must not leave state behind: no bounty created.
+        assert_eq!(client.get_task_count(), 0);
+    }
+
+    /// Issue #92: create_bounty must fail when the token address IS a deployed
+    /// contract that does not implement the token interface — transfer can
+    /// never succeed against it.
+    #[test]
+    fn test_create_bounty_with_non_token_contract_address() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let contract_id = env.register(BountyEscrow, ());
+        let client = BountyEscrowClient::new(&env, &contract_id);
+
+        let creator = Address::generate(&env);
+        // A deployed contract that is NOT a token: the address is valid, the
+        // token interface is not implemented on it.
+        let not_a_token = env.register(BountyEscrow, ());
+
+        let result = client.try_create_bounty(&creator, &not_a_token, &500);
+        assert!(
+            result.is_err(),
+            "create_bounty must fail when the token address is a contract without a token interface"
+        );
+        assert_eq!(client.get_task_count(), 0);
+    }
+}
